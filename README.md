@@ -12,7 +12,7 @@ bun add -D '@Patina-Network/cicd-config@github:Patina-Network/cicd-config#<full-
 
 Replace <full-commit-sha> with the latest commit on `main` branch.
 
-### TSConfig: .github/scripts/tsconfig.json
+### TSConfig: .ci/scripts/tsconfig.json
 
 ```json
 {
@@ -26,7 +26,7 @@ Replace <full-commit-sha> with the latest commit on `main` branch.
 }
 ```
 
-### Formatter: .github/scripts/oxfmt.config.ts
+### Formatter: .ci/scripts/oxfmt.config.ts
 
 ```ts
 import shared from "@Patina-Network/cicd-config/oxfmt";
@@ -36,7 +36,7 @@ export default {
 };
 ```
 
-### Linter: .github/scripts/oxlint.config.ts
+### Linter: .ci/scripts/oxlint.config.ts
 
 ```ts
 import shared from "@Patina-Network/cicd-config/oxlint";
