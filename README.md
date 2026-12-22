@@ -48,7 +48,7 @@ export default {
 
 ## Validate CI/CD workflow
 
-[`validate-cicd.yaml`](./.github/workflows/validate-cicd.yaml) runs the CI/CD checks shared by every repository in the org. It fails if:
+[`ruleset-validate-cicd.yaml`](./.github/workflows/ruleset-validate-cicd.yaml) runs the CI/CD checks shared by every repository in the org. It fails if:
 
 - a script is committed under `.github/`. Scripts must live in `.ci/`.
 - a script under `.ci/` is not TypeScript (`.js`, `.sh`, `.py`, etc.).
@@ -67,5 +67,5 @@ permissions:
 jobs:
   validateCicd:
     name: Validate CI/CD
-    uses: Patina-Network/cicd-config/.github/workflows/validate-cicd.yaml@main
+    uses: Patina-Network/cicd-config/.github/workflows/ruleset-validate-cicd.yaml@main
 ```
