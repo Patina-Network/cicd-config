@@ -2,8 +2,6 @@ import { $ } from "bun";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import type { Violation } from "./types";
-
 import { validateScripts } from "./scripts";
 import { validateSetupCalls } from "./setup-calls";
 
@@ -26,34 +24,22 @@ async function main() {
     ...(await validateSetupCalls(repositoryDir, trackedFiles)),
   ];
 
-  for (const violation of violations) {
-    console.log(toAnnotation(violation));
+  if (!violations.length) {
+    console.log("CI/CD is valid");
+    return true;
   }
 
-  if (violations.length) {
-    throw new Error(`Found ${violations.length} CI/CD violation(s)`);
+  console.error(`Found ${violations.length} CI/CD violation(s):\n`);
+  for (const { file, line, message } of violations) {
+    console.error(`${line ? `${file}:${line}` : file}: ${message}`);
   }
 
-  console.log("CI/CD is valid");
-}
-
-// https://github.com/actions/toolkit/blob/main/packages/core/src/command.ts
-function toAnnotation({ file, line, message }: Violation) {
-  const location = `file=${escapeProperty(file)}${line ? `,line=${line}` : ""}`;
-  return `::error ${location},title=Invalid CI/CD::${escapeData(message)}`;
-}
-
-function escapeData(value: string) {
-  return value.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
-}
-
-function escapeProperty(value: string) {
-  return escapeData(value).replaceAll(":", "%3A").replaceAll(",", "%2C");
+  return false;
 }
 
 main()
-  .then(() => {
-    process.exit(0);
+  .then((valid) => {
+    process.exit(valid ? 0 : 1);
   })
   .catch((e) => {
     console.error(e);

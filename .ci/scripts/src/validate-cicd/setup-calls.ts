@@ -26,7 +26,7 @@ export async function validateSetupCalls(
 
 function validateFile(file: string, content: string): Violation[] {
   const lineCounter = new LineCounter();
-  const document = parseDocument(content, { lineCounter });
+  const document = parseDocument(content, { lineCounter, prettyErrors: false });
 
   if (document.errors.length) {
     return document.errors.map(({ message, pos }) => ({
