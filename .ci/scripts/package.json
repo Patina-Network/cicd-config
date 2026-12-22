@@ -20,7 +20,7 @@
   "devDependencies": {
     "@types/bun": "^1.4.2",
     "@types/yargs": "^17.0.35",
-    "oxfmt": "^0.72.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.87.0",
     "oxlint-tsgolint": "^7.0.2003",
     "typescript": "7"
