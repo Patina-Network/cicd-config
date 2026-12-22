@@ -16,3 +16,13 @@ updates:
     patterns: ["*"]
     cooldown: { default-days: 7 }
     multi-ecosystem-group: cicd
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    cooldown: { default-days: 7 }
+    multi-ecosystem-group: cicd
+  - package-ecosystem: bun
+    directory: /.ci/scripts
+    patterns: ["*"]
+    cooldown: { default-days: 7 }
+    multi-ecosystem-group: cicd

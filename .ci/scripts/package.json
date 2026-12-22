@@ -1,0 +1,28 @@
+{
+  "name": "scripts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "@Patina-Network/cicd-config CI Scripts",
+  "type": "module",
+  "scripts": {
+    "test": "bun run typecheck && bun run fmt && bun run lint",
+    "typecheck": "tsc --noEmit",
+    "fix": "bun run lint:fix && bun run fmt:fix",
+    "lint": "oxlint .",
+    "lint:fix": "oxlint . --fix",
+    "fmt": "oxfmt --check .",
+    "fmt:fix": "oxfmt --write ."
+  },
+  "dependencies": {
+    "yaml": "^2.8.2",
+    "yargs": "^18.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "@types/yargs": "^17.0.35",
+    "oxfmt": "^0.72.0",
+    "oxlint": "^1.87.0",
+    "oxlint-tsgolint": "^7.0.2003",
+    "typescript": "7"
+  }
+}
