@@ -3,15 +3,12 @@ import path from "node:path";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-const SCRIPT_EXTENSIONS = new Set([
+const TYPESCRIPT_EXTENSIONS = new Set([".ts", ".cts", ".mts", ".tsx"]);
+const OTHER_SCRIPT_EXTENSIONS = new Set([
   ".js",
   ".cjs",
   ".mjs",
   ".jsx",
-  ".ts",
-  ".cts",
-  ".mts",
-  ".tsx",
   ".sh",
   ".bash",
   ".zsh",
@@ -30,25 +27,38 @@ const { repositoryDir } = await yargs(hideBin(process.argv))
   .parse();
 
 async function main() {
-  const trackedFiles = await $`git -C ${repositoryDir} ls-files -z -- .github`.text();
-  const misplacedScripts = trackedFiles
-    .split("\0")
-    .filter((file) => SCRIPT_EXTENSIONS.has(path.extname(file).toLowerCase()));
+  const trackedFiles = await $`git -C ${repositoryDir} ls-files -z -- .github .ci`.text();
+  const violations = trackedFiles.split("\0").flatMap((file) => {
+    const message = validateFile(file);
+    return message ? [{ file, message }] : [];
+  });
 
-  if (!misplacedScripts.length) {
-    console.log("No scripts found under .github/");
+  if (!violations.length) {
+    console.log("All CI/CD scripts are TypeScript files in .ci/");
     return;
   }
 
-  for (const file of misplacedScripts) {
-    console.log(
-      `::error file=${escapeProperty(file)},title=Script outside .ci/::CI/CD scripts must live in .ci/, not .github/`,
-    );
+  for (const { file, message } of violations) {
+    console.log(`::error file=${escapeProperty(file)},title=Invalid CI/CD script::${message}`);
   }
 
   throw new Error(
-    `Found ${misplacedScripts.length} script(s) under .github/. Move them to .ci/scripts/ and set "GITHUB_SCRIPTS_DIR: ./.ci/scripts" on tahminator/pipeline/actions/setup.`,
+    `Found ${violations.length} invalid CI/CD script(s). Scripts must be TypeScript files in .ci/scripts/, with "GITHUB_SCRIPTS_DIR: ./.ci/scripts" set on tahminator/pipeline/actions/setup.`,
   );
+}
+
+function validateFile(file: string) {
+  const extension = path.extname(file).toLowerCase();
+
+  if (OTHER_SCRIPT_EXTENSIONS.has(extension)) {
+    return "CI/CD scripts must be written in TypeScript and live in .ci/";
+  }
+
+  if (TYPESCRIPT_EXTENSIONS.has(extension) && file.startsWith(".github/")) {
+    return "CI/CD scripts must live in .ci/, not .github/";
+  }
+
+  return undefined;
 }
 
 // https://github.com/actions/toolkit/blob/main/packages/core/src/command.ts

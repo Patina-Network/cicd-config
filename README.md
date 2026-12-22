@@ -50,7 +50,8 @@ export default {
 
 [`validate-cicd.yaml`](./.github/workflows/validate-cicd.yaml) runs the CI/CD checks shared by every repository in the org. It fails if:
 
-- a script file (`.ts`, `.js`, `.sh`, `.py`, etc.) is committed under `.github/`. Scripts must live in `.ci/`.
+- a script is committed under `.github/`. Scripts must live in `.ci/`.
+- a script under `.ci/` is not TypeScript (`.js`, `.sh`, `.py`, etc.).
 
 It can be required on every repository with an organization ruleset, or called from a single repository:
 
