@@ -39,8 +39,10 @@ async function main() {
 
 // https://github.com/actions/toolkit/blob/main/packages/core/src/command.ts
 function toAnnotation({ file, line, message }: Violation) {
-  const location = `file=${escapeProperty(file)}${line ? `,line=${line}` : ""}`;
-  return `::error ${location},title=Invalid CI/CD::${escapeData(message)}`;
+  const properties = `file=${escapeProperty(file)}${line ? `,line=${line}` : ""}`;
+  // GitHub only uses the properties for annotations on the PR, the job log just shows the message.
+  const location = line ? `${file}:${line}` : file;
+  return `::error ${properties},title=Invalid CI/CD::${escapeData(`${location}: ${message}`)}`;
 }
 
 function escapeData(value: string) {
