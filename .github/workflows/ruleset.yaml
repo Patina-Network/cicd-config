@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/SchemaStore/schemastore/refs/heads/master/src/schemas/json/github-workflow.json
+name: Org Checks
+run-name: Running org checks on ${{ github.actor }}'s commits
+
+# The only workflow that the organization ruleset in platform-infra points to, so it runs on every repository.
+# To add a check, create a `ruleset-<name>.yaml` with a `workflow_call` trigger and call it from a job below.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: org-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validateCicd:
+    name: Validate CI/CD
+    uses: ./.github/workflows/ruleset-validate-cicd.yaml
