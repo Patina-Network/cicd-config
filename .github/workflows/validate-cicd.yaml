@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/SchemaStore/schemastore/refs/heads/master/src/schemas/json/github-workflow.json
+name: Validate CI/CD
+run-name: Validating CI/CD on ${{ github.actor }}'s commits
+
+# Runs against other repositories, not just this one:
+# - `pull_request` is required for organization rulesets (required workflows).
+# - `workflow_call` lets a repository call it from its own workflow.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-cicd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validateCicd:
+    name: Validate CI/CD
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository to validate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repository
+          persist-credentials: false
+
+      # `github.*` describes the repository being validated, `job.workflow_*` describes this file's own repository.
+      - name: Checkout cicd-config
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cicd-config
+          persist-credentials: false
+
+      - name: Setup pipeline
+        uses: tahminator/pipeline/actions/setup@c40076057d024b305e8cf39492e2f992bc3146f2 # 1.0.111
+        with:
+          GITHUB_SCRIPTS_DIR: ./cicd-config/.ci/scripts
+
+      - name: Validate CI/CD
+        run: bun run cicd-config/.ci/scripts/src/validate-cicd --repositoryDir=repository

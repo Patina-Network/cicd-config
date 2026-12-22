@@ -45,3 +45,24 @@ export default {
   ...shared,
 };
 ```
+
+## Validate CI/CD workflow
+
+[`validate-cicd.yaml`](./.github/workflows/validate-cicd.yaml) runs the CI/CD checks shared by every repository in the org. It fails if:
+
+- a script file (`.ts`, `.js`, `.sh`, `.py`, etc.) is committed under `.github/`. Scripts must live in `.ci/`.
+
+It can be required on every repository with an organization ruleset, or called from a single repository:
+
+```yaml
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validateCicd:
+    name: Validate CI/CD
+    uses: Patina-Network/cicd-config/.github/workflows/validate-cicd.yaml@main
+```
