@@ -1,21 +1,11 @@
 import { $ } from "bun";
-import path from "node:path";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-const TYPESCRIPT_EXTENSIONS = new Set([".ts", ".cts", ".mts", ".tsx"]);
-const OTHER_SCRIPT_EXTENSIONS = new Set([
-  ".js",
-  ".cjs",
-  ".mjs",
-  ".jsx",
-  ".sh",
-  ".bash",
-  ".zsh",
-  ".py",
-  ".rb",
-  ".pl",
-]);
+import type { Violation } from "./types";
+
+import { validateScripts } from "./scripts";
+import { validateSetupCalls } from "./setup-calls";
 
 const { repositoryDir } = await yargs(hideBin(process.argv))
   .option("repositoryDir", {
@@ -27,48 +17,38 @@ const { repositoryDir } = await yargs(hideBin(process.argv))
   .parse();
 
 async function main() {
-  const trackedFiles = await $`git -C ${repositoryDir} ls-files -z -- .github .ci`.text();
-  const violations = trackedFiles.split("\0").flatMap((file) => {
-    const message = validateFile(file);
-    return message ? [{ file, message }] : [];
-  });
+  const trackedFiles = (await $`git -C ${repositoryDir} ls-files -z -- .github .ci`.text())
+    .split("\0")
+    .filter(Boolean);
 
-  if (!violations.length) {
-    console.log("All CI/CD scripts are TypeScript files in .ci/");
-    return;
+  const violations = [
+    ...validateScripts(trackedFiles),
+    ...(await validateSetupCalls(repositoryDir, trackedFiles)),
+  ];
+
+  for (const violation of violations) {
+    console.log(toAnnotation(violation));
   }
 
-  for (const { file, message } of violations) {
-    console.log(`::error file=${escapeProperty(file)},title=Invalid CI/CD script::${message}`);
+  if (violations.length) {
+    throw new Error(`Found ${violations.length} CI/CD violation(s)`);
   }
 
-  throw new Error(
-    `Found ${violations.length} invalid CI/CD script(s). Scripts must be TypeScript files in .ci/scripts/, with "GITHUB_SCRIPTS_DIR: ./.ci/scripts" set on tahminator/pipeline/actions/setup.`,
-  );
-}
-
-function validateFile(file: string) {
-  const extension = path.extname(file).toLowerCase();
-
-  if (OTHER_SCRIPT_EXTENSIONS.has(extension)) {
-    return "CI/CD scripts must be written in TypeScript and live in .ci/";
-  }
-
-  if (TYPESCRIPT_EXTENSIONS.has(extension) && file.startsWith(".github/")) {
-    return "CI/CD scripts must live in .ci/, not .github/";
-  }
-
-  return undefined;
+  console.log("CI/CD is valid");
 }
 
 // https://github.com/actions/toolkit/blob/main/packages/core/src/command.ts
+function toAnnotation({ file, line, message }: Violation) {
+  const location = `file=${escapeProperty(file)}${line ? `,line=${line}` : ""}`;
+  return `::error ${location},title=Invalid CI/CD::${escapeData(message)}`;
+}
+
+function escapeData(value: string) {
+  return value.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+}
+
 function escapeProperty(value: string) {
-  return value
-    .replaceAll("%", "%25")
-    .replaceAll("\r", "%0D")
-    .replaceAll("\n", "%0A")
-    .replaceAll(":", "%3A")
-    .replaceAll(",", "%2C");
+  return escapeData(value).replaceAll(":", "%3A").replaceAll(",", "%2C");
 }
 
 main()

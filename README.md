@@ -52,6 +52,8 @@ export default {
 
 - a script is committed under `.github/`. Scripts must live in `.ci/`.
 - a script under `.ci/` is not TypeScript (`.js`, `.sh`, `.py`, etc.).
+- a `tahminator/pipeline/actions/setup` call in a workflow or composite action does not set `GITHUB_SCRIPTS_DIR` to `./.ci/scripts`. A longer path ending in `.ci/scripts` is allowed for repositories checked out into a subdirectory.
+- a YAML file under `.github/` cannot be parsed.
 
 It can be required on every repository with an organization ruleset, or called from a single repository:
 
