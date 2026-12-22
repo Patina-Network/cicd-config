@@ -75,3 +75,14 @@ jobs:
     name: Validate CI/CD
     uses: Patina-Network/cicd-config/.github/workflows/ruleset-validate-cicd.yaml@main
 ```
+
+### Sync Notion
+
+[`ruleset-sync-notion.yaml`](./.github/workflows/ruleset-sync-notion.yaml) links pull requests and Notion tickets to each other. It looks for a ticket ID (e.g. `DINO-1210`) in the PR title, or in the branch name if the title has none, then:
+
+- adds the PR link to the ticket.
+- adds the ticket link to the top of the PR description.
+
+It is optional: PRs without a ticket ID are skipped, and errors only show up in the job log. It does not run when only the title is edited, so push a commit or re-run the job after adding an ID.
+
+To add a team's board, connect the Notion integration to it and add an entry to [`boards.ts`](./.ci/scripts/src/sync-notion/boards.ts).
