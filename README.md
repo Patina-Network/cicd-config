@@ -46,7 +46,16 @@ export default {
 };
 ```
 
-## Validate CI/CD workflow
+## Org-wide checks
+
+[`ruleset.yaml`](./.github/workflows/ruleset.yaml) runs on every pull request in the org, through the organization ruleset in `platform-infra`. It only calls other workflows, so adding a check does not need a `platform-infra` change:
+
+1. Create `.github/workflows/ruleset-<name>.yaml` with a `workflow_call` trigger.
+2. Add a job to `ruleset.yaml` that calls it.
+
+Every job in `ruleset.yaml` must pass before a pull request can merge, in every repository.
+
+### Validate CI/CD
 
 [`ruleset-validate-cicd.yaml`](./.github/workflows/ruleset-validate-cicd.yaml) runs the CI/CD checks shared by every repository in the org. It fails if:
 
@@ -55,7 +64,7 @@ export default {
 - a `tahminator/pipeline/actions/setup` call in a workflow or composite action does not set `GITHUB_SCRIPTS_DIR` to `./.ci/scripts`. A longer path ending in `.ci/scripts` is allowed for repositories checked out into a subdirectory.
 - a YAML file under `.github/` cannot be parsed.
 
-It can be required on every repository with an organization ruleset, or called from a single repository:
+It can also be called from a single repository:
 
 ```yaml
 on:
