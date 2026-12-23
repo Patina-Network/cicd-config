@@ -52,26 +52,28 @@ export default {
 
 Every job in `ruleset.yaml` must pass before a pull request can merge, in every repository.
 
+The version on `main` always runs, so a change to `ruleset.yaml` cannot be tested on its own pull request.
+
 ### Validate CI/CD
 
-[`ruleset-validate-cicd.yaml`](./.github/workflows/ruleset-validate-cicd.yaml) runs the CI/CD checks shared by every repository in the org. It fails if:
+Fails if:
 
 - a script is committed under `.github/`. Scripts must live in `.ci/`.
 - a script under `.ci/` is not TypeScript (`.js`, `.sh`, `.py`, etc.).
 - a `tahminator/pipeline/actions/setup` call in a workflow or composite action does not set `GITHUB_SCRIPTS_DIR` to `./.ci/scripts`. A longer path ending in `.ci/scripts` is allowed for repositories checked out into a subdirectory.
 - a YAML file under `.github/` cannot be parsed.
 
-It can also be called from a single repository:
+### Sync Notion
 
-```yaml
-on:
-  pull_request:
+Links pull requests and Notion tickets to each other. It looks for a ticket ID (e.g. `DINO-1210`) in the PR title, or in the branch name if the title has none, then:
 
-permissions:
-  contents: read
+- adds the PR link to the ticket.
+- adds the ticket link to the top of the PR description.
 
-jobs:
-  validateCicd:
-    name: Validate CI/CD
-    uses: Patina-Network/cicd-config/.github/workflows/ruleset-validate-cicd.yaml@main
-```
+It is optional: PRs without a ticket ID are skipped, and errors only show up in the job log. It does not run when only the title is edited, so push a commit or re-run the job after adding an ID.
+
+To add a team's board:
+
+1. Create a Notion integration that can read and update content, and connect it to the board.
+2. Add its token to the org secrets in `platform-infra` as `<PREFIX>_NOTION_TOKEN` (e.g. `DINO_NOTION_TOKEN`).
+3. Add the board to [`boards.ts`](./.ci/scripts/src/sync-notion/boards.ts), and the token to the `env` of the job in `ruleset.yaml`.

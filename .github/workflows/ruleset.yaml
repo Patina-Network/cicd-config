@@ -2,11 +2,9 @@
 name: Org Checks
 run-name: Running org checks on ${{ github.actor }}'s commits
 
-# The only workflow that the organization ruleset in platform-infra points to, so it runs on every repository.
-# Add new checks as jobs in this file.
+# The organization ruleset always runs the version on `main`, even on pull requests that change this file.
 on:
   pull_request:
-  workflow_call:
 
 permissions:
   contents: read
@@ -28,7 +26,6 @@ jobs:
           path: repository
           persist-credentials: false
 
-      # `github.*` describes the repository being validated, `job.workflow_*` describes this file's own repository.
       - name: Checkout cicd-config
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,3 +41,37 @@ jobs:
 
       - name: Validate CI/CD
         run: bun run cicd-config/.ci/scripts/src/validate-cicd --repositoryDir=repository
+
+  # Every step continues on error, as a problem with Notion must not block pull requests.
+  syncNotion:
+    name: Sync Notion
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      # The pull request itself is not checked out, so its code never runs with the tokens.
+      - name: Checkout cicd-config
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+
+      - name: Setup pipeline
+        continue-on-error: true
+        uses: tahminator/pipeline/actions/setup@c40076057d024b305e8cf39492e2f992bc3146f2 # 1.0.111
+        with:
+          GITHUB_SCRIPTS_DIR: ./.ci/scripts
+
+      - name: Sync Notion
+        continue-on-error: true
+        timeout-minutes: 3
+        run: bun run .ci/scripts/src/sync-notion --prId="$PR_ID"
+        env:
+          PR_ID: ${{ github.event.pull_request.number }}
+          DINO_NOTION_TOKEN: ${{ secrets.DINO_NOTION_TOKEN }}
