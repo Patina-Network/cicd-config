@@ -4,6 +4,7 @@ run-name: Running org checks on ${{ github.actor }}'s commits
 
 # The only workflow that the organization ruleset in platform-infra points to, so it runs on every repository.
 # To add a check, create a `ruleset-<name>.yaml` with a `workflow_call` trigger and call it from a job below.
+# Always use the full path: `./` is looked up in the repository being checked, not in this one.
 on:
   pull_request:
   workflow_call:
@@ -18,4 +19,4 @@ concurrency:
 jobs:
   validateCicd:
     name: Validate CI/CD
-    uses: ./.github/workflows/ruleset-validate-cicd.yaml
+    uses: Patina-Network/cicd-config/.github/workflows/ruleset-validate-cicd.yaml@main
