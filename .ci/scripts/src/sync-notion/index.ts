@@ -1,17 +1,12 @@
-import { NotionClient } from "@tahminator/pipeline";
+import { GitHubClient } from "@tahminator/pipeline";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import { BOARDS } from "./boards";
-import { addTicketLinks, getPullRequest, type Ticket } from "./pull-request";
-import { addPrLink, findTicketIds, formatTicketId, type TicketId } from "./tickets";
+import { addTicketLinks } from "./pull-request";
+import { findTicketIds } from "./ticket-id";
+import { addPullRequestLink, findTicket, type Ticket } from "./tickets";
 
-const { repository, prId } = await yargs(hideBin(process.argv))
-  .option("repository", {
-    type: "string",
-    describe: "Repository of the pull request, as owner/name",
-    demandOption: true,
-  })
+const { prId } = await yargs(hideBin(process.argv))
   .option("prId", {
     type: "number",
     describe: "Pull request number",
@@ -21,50 +16,43 @@ const { repository, prId } = await yargs(hideBin(process.argv))
   .parse();
 
 async function main() {
-  const { title, head, html_url: prUrl } = await getPullRequest(repository, prId);
-  const ticketIds = findTicketIds(title, head.ref);
+  const github = await GitHubClient.createWithDefaultCiToken();
+  const pullRequest = await github.getPr({ prId });
+  const ticketIds = findTicketIds(pullRequest.title, pullRequest.head.ref);
+
   if (!ticketIds.length) {
     console.log("No ticket ID in the PR title or branch name, skipping");
     return true;
   }
 
-  const results = await Promise.allSettled(ticketIds.map((id) => syncTicket(id, prUrl)));
+  const { tickets, errors } = await linkTicketsToPullRequest(ticketIds, pullRequest.html_url);
 
-  const tickets = results.flatMap((result) =>
-    result.status === "fulfilled" && result.value ? [result.value] : [],
-  );
   if (tickets.length) {
-    const updated = await addTicketLinks(repository, prId, tickets);
-    console.log(updated ? "Added ticket links to the PR" : "PR already links to its tickets");
+    await addTicketLinks(github, prId, tickets);
   }
 
-  const errors = results.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
   errors.forEach((error) => console.error(error));
   return !errors.length;
 }
 
-async function syncTicket(id: TicketId, prUrl: string): Promise<Ticket | null> {
-  const name = formatTicketId(id);
-  const board = BOARDS[id.prefix];
+async function linkTicketsToPullRequest(ticketIds: string[], prUrl: string) {
+  const tickets: Ticket[] = [];
+  const errors: unknown[] = [];
 
-  const tokenName = `${id.prefix}_NOTION_TOKEN`;
-  const token = process.env[tokenName];
-  if (!token) {
-    console.log(`${tokenName} is not available (e.g. PRs from forks), skipping ${name}`);
-    return null;
+  for (const ticketId of ticketIds) {
+    try {
+      const ticket = await findTicket(ticketId);
+
+      if (ticket) {
+        await addPullRequestLink(ticket, prUrl);
+        tickets.push(ticket);
+      }
+    } catch (error) {
+      errors.push(error);
+    }
   }
 
-  const notion = new NotionClient({ auth: { token }, databaseId: board.databaseId });
-  const page = await notion.getPageByUniqueId(id.number);
-  if (!page) {
-    console.log(`${name} does not exist, skipping`);
-    return null;
-  }
-
-  const updated = await addPrLink(page, board.prField, prUrl);
-  console.log(updated ? `Added PR link to ${name}` : `${name} already links to the PR`);
-
-  return { id, page };
+  return { tickets, errors };
 }
 
 main()

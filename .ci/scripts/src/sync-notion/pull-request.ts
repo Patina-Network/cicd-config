@@ -1,38 +1,30 @@
-import { $ } from "bun";
+import type { GitHubClient } from "@tahminator/pipeline";
 
-import { formatTicketId, type NotionPage, type TicketId } from "./tickets";
+import type { Ticket } from "./tickets";
 
-export type PullRequest = {
-  title: string;
-  body: string | null;
-  html_url: string;
-  head: { ref: string };
-};
-
-export type Ticket = {
-  id: TicketId;
-  page: NotionPage;
-};
-
-export async function getPullRequest(repository: string, prId: number): Promise<PullRequest> {
-  return $`gh api repos/${repository}/pulls/${prId}`.json();
-}
-
-/** Adds links to the tickets at the top of the PR description, unless it already links to them. */
-export async function addTicketLinks(repository: string, prId: number, tickets: Ticket[]) {
+export async function addTicketLinks(github: GitHubClient, prId: number, tickets: Ticket[]) {
   // Fetched again so that edits made while Notion was being updated are not overwritten.
-  const { body } = await getPullRequest(repository, prId);
+  const { body } = await github.getPr({ prId });
+  const missingTickets = tickets.filter((ticket) => !hasLinkTo(ticket, body));
 
-  const missing = tickets.filter(({ page }) => !body?.includes(page.id.replaceAll("-", "")));
-  if (!missing.length) {
-    return false;
+  if (!missingTickets.length) {
+    console.log("PR already links to its tickets");
+    return;
   }
 
-  const links = missing.map(
-    ({ id, page }) => `## [${formatTicketId(id)}](${page.publicUrl ?? page.url})`,
-  );
-  const newBody = [...links, ...(body ? ["", body] : [])].join("\n");
-  await $`gh api --method PATCH repos/${repository}/pulls/${prId} --input - < ${Buffer.from(JSON.stringify({ body: newBody }))}`.quiet();
+  const links = missingTickets.map(formatTicketLink).join("\n");
+  await github.editPr({ prId, body: body ? `${links}\n\n${body}` : links });
 
-  return true;
+  console.log("Added ticket links to the PR");
+}
+
+function hasLinkTo({ page }: Ticket, body: string | null) {
+  // Notion links always end with the page ID, while the rest changes when a ticket is renamed or published.
+  const pageId = page.id.replaceAll("-", "");
+
+  return body?.includes(pageId) ?? false;
+}
+
+function formatTicketLink({ id, page }: Ticket) {
+  return `## [${id}](${page.publicUrl ?? page.url})`;
 }

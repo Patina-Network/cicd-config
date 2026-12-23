@@ -16,7 +16,6 @@ const OTHER_SCRIPT_EXTENSIONS = new Set([
   ".pl",
 ]);
 
-/** CI/CD scripts must be TypeScript files in `.ci/`. */
 export function validateScripts(files: string[]): Violation[] {
   return files.flatMap((file) => {
     const extension = path.extname(file).toLowerCase();

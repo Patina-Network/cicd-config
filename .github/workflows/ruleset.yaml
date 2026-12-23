@@ -2,8 +2,7 @@
 name: Org Checks
 run-name: Running org checks on ${{ github.actor }}'s commits
 
-# The only workflow that the organization ruleset in platform-infra points to, so it runs on every repository.
-# Add new checks as jobs in this file. The version on `main` always runs, even on pull requests that change it.
+# The organization ruleset always runs the version on `main`, even on pull requests that change this file.
 on:
   pull_request:
 
@@ -27,7 +26,6 @@ jobs:
           path: repository
           persist-credentials: false
 
-      # `github.*` describes the repository being validated, `job.workflow_*` describes this file's own repository.
       - name: Checkout cicd-config
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,9 +71,7 @@ jobs:
       - name: Sync Notion
         continue-on-error: true
         timeout-minutes: 3
-        run: bun run .ci/scripts/src/sync-notion --repository="$REPOSITORY" --prId="$PR_ID"
+        run: bun run .ci/scripts/src/sync-notion --prId="$PR_ID"
         env:
-          REPOSITORY: ${{ github.repository }}
           PR_ID: ${{ github.event.pull_request.number }}
-          # One token per board in boards.ts, named <PREFIX>_NOTION_TOKEN.
           DINO_NOTION_TOKEN: ${{ secrets.DINO_NOTION_TOKEN }}

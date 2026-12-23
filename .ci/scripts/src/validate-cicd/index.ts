@@ -2,6 +2,8 @@ import { $ } from "bun";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
+import type { Violation } from "./types";
+
 import { validateScripts } from "./scripts";
 import { validateSetupCalls } from "./setup-calls";
 
@@ -15,13 +17,11 @@ const { repositoryDir } = await yargs(hideBin(process.argv))
   .parse();
 
 async function main() {
-  const trackedFiles = (await $`git -C ${repositoryDir} ls-files -z -- .github .ci`.text())
-    .split("\0")
-    .filter(Boolean);
+  const files = await listCicdFiles();
 
   const violations = [
-    ...validateScripts(trackedFiles),
-    ...(await validateSetupCalls(repositoryDir, trackedFiles)),
+    ...validateScripts(files),
+    ...(await validateSetupCalls(repositoryDir, files)),
   ];
 
   if (!violations.length) {
@@ -29,12 +29,23 @@ async function main() {
     return true;
   }
 
-  console.error(`Found ${violations.length} CI/CD violation(s):\n`);
-  for (const { file, line, message } of violations) {
-    console.error(`${line ? `${file}:${line}` : file}: ${message}`);
-  }
-
+  printViolations(violations);
   return false;
+}
+
+async function listCicdFiles() {
+  const output = await $`git -C ${repositoryDir} ls-files -z -- .github .ci`.text();
+
+  return output.split("\0").filter(Boolean);
+}
+
+function printViolations(violations: Violation[]) {
+  console.error(`Found ${violations.length} CI/CD violation(s):\n`);
+
+  for (const { file, line, message } of violations) {
+    const location = line ? `${file}:${line}` : file;
+    console.error(`${location}: ${message}`);
+  }
 }
 
 main()
