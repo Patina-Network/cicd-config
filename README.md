@@ -51,7 +51,7 @@ export default {
 [`ruleset.yaml`](./.github/workflows/ruleset.yaml) runs on every pull request in the org, through the organization ruleset in `platform-infra`. It only calls other workflows, so adding a check does not need a `platform-infra` change:
 
 1. Create `.github/workflows/ruleset-<name>.yaml` with a `workflow_call` trigger.
-2. Add a job to `ruleset.yaml` that calls it with its full path (`Patina-Network/cicd-config/.github/workflows/ruleset-<name>.yaml@main`). `./` does not work, as it is looked up in the repository being checked.
+2. Add a job to `ruleset.yaml` that calls it with `$/.github/workflows/ruleset-<name>.yaml`. `./` does not work, as it is looked up in the repository being checked.
 
 Every job in `ruleset.yaml` must pass before a pull request can merge, in every repository.
 
