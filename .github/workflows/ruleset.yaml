@@ -3,8 +3,7 @@ name: Org Checks
 run-name: Running org checks on ${{ github.actor }}'s commits
 
 # The only workflow that the organization ruleset in platform-infra points to, so it runs on every repository.
-# To add a check, create a `ruleset-<name>.yaml` with a `workflow_call` trigger and call it from a job below.
-# Use `$/`, not `./`, which is looked up in the repository being checked instead of this one.
+# Add new checks as jobs in this file.
 on:
   pull_request:
   workflow_call:
@@ -19,4 +18,29 @@ concurrency:
 jobs:
   validateCicd:
     name: Validate CI/CD
-    uses: $/.github/workflows/ruleset-validate-cicd.yaml
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository to validate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repository
+          persist-credentials: false
+
+      # `github.*` describes the repository being validated, `job.workflow_*` describes this file's own repository.
+      - name: Checkout cicd-config
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cicd-config
+          persist-credentials: false
+
+      - name: Setup pipeline
+        uses: tahminator/pipeline/actions/setup@c40076057d024b305e8cf39492e2f992bc3146f2 # 1.0.111
+        with:
+          GITHUB_SCRIPTS_DIR: ./cicd-config/.ci/scripts
+
+      - name: Validate CI/CD
+        run: bun run cicd-config/.ci/scripts/src/validate-cicd --repositoryDir=repository
