@@ -85,4 +85,8 @@ jobs:
 
 It is optional: PRs without a ticket ID are skipped, and errors only show up in the job log. It does not run when only the title is edited, so push a commit or re-run the job after adding an ID.
 
-To add a team's board, connect the Notion integration to it and add an entry to [`boards.ts`](./.ci/scripts/src/sync-notion/boards.ts).
+To add a team's board:
+
+1. Create a Notion integration that can read and update content, and connect it to the board.
+2. Add its token to the org secrets in `platform-infra` as `<PREFIX>_NOTION_TOKEN` (e.g. `DINO_NOTION_TOKEN`).
+3. Add the board to [`boards.ts`](./.ci/scripts/src/sync-notion/boards.ts), and the token to the `env` of `ruleset-sync-notion.yaml`.

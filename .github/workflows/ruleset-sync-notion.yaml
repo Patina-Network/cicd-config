@@ -3,9 +3,6 @@ name: Sync Notion
 
 on:
   workflow_call:
-    secrets:
-      NOTION_TOKEN:
-        required: false
 
 permissions:
   contents: read
@@ -19,7 +16,7 @@ jobs:
 
     # Every step continues on error, as a problem with Notion must not block pull requests.
     steps:
-      # Only this file's own repository is checked out, so code from the pull request never runs with the token.
+      # Only this file's own repository is checked out, so code from the pull request never runs with the tokens.
       - name: Checkout cicd-config
         continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +36,7 @@ jobs:
         timeout-minutes: 3
         run: bun run .ci/scripts/src/sync-notion --repository="$REPOSITORY" --prId="$PR_ID"
         env:
-          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           REPOSITORY: ${{ github.repository }}
           PR_ID: ${{ github.event.pull_request.number }}
+          # One token per board in boards.ts, named <PREFIX>_NOTION_TOKEN.
+          DINO_NOTION_TOKEN: ${{ secrets.DINO_NOTION_TOKEN }}

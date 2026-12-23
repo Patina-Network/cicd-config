@@ -21,12 +21,6 @@ const { repository, prId } = await yargs(hideBin(process.argv))
   .parse();
 
 async function main() {
-  const token = process.env.NOTION_TOKEN;
-  if (!token) {
-    console.log("NOTION_TOKEN is not available (e.g. PRs from forks), skipping");
-    return true;
-  }
-
   const { title, head, html_url: prUrl } = await getPullRequest(repository, prId);
   const ticketIds = findTicketIds(title, head.ref);
   if (!ticketIds.length) {
@@ -34,7 +28,7 @@ async function main() {
     return true;
   }
 
-  const results = await Promise.allSettled(ticketIds.map((id) => syncTicket(token, id, prUrl)));
+  const results = await Promise.allSettled(ticketIds.map((id) => syncTicket(id, prUrl)));
 
   const tickets = results.flatMap((result) =>
     result.status === "fulfilled" && result.value ? [result.value] : [],
@@ -49,9 +43,16 @@ async function main() {
   return !errors.length;
 }
 
-async function syncTicket(token: string, id: TicketId, prUrl: string): Promise<Ticket | null> {
+async function syncTicket(id: TicketId, prUrl: string): Promise<Ticket | null> {
   const name = formatTicketId(id);
   const board = BOARDS[id.prefix];
+
+  const tokenName = `${id.prefix}_NOTION_TOKEN`;
+  const token = process.env[tokenName];
+  if (!token) {
+    console.log(`${tokenName} is not available (e.g. PRs from forks), skipping ${name}`);
+    return null;
+  }
 
   const notion = new NotionClient({ auth: { token }, databaseId: board.databaseId });
   const page = await notion.getPageByUniqueId(id.number);

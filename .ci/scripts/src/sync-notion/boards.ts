@@ -1,5 +1,5 @@
 export type Board = {
-  /** ID or URL of the Notion database. The integration behind `NOTION_TOKEN` must be connected to it. */
+  /** ID or URL of the Notion database. The integration behind `<PREFIX>_NOTION_TOKEN` must be connected to it. */
   databaseId: string;
   /** Text field on the ticket that PR links are added to. */
   prField: string;
