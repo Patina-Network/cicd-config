@@ -18,7 +18,7 @@ concurrency:
 jobs:
   test:
     name: Run Tests
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.UBUNTU_RUNNER }}
 
     steps:
       - name: Checkout Repository
