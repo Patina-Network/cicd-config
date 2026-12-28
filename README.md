@@ -63,6 +63,10 @@ Fails if:
 - a `tahminator/pipeline/actions/setup` call in a workflow or composite action does not set `GITHUB_SCRIPTS_DIR` to `./.ci/scripts`. A longer path ending in `.ci/scripts` is allowed for repositories checked out into a subdirectory.
 - a YAML file under `.github/` cannot be parsed.
 
+### Check Dependabot config
+
+Fails if the repository has no `.github/dependabot.yml` (or `.yaml`). It then comments on the PR with an example config, a link to the [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) and a prompt for an agent to write the config. Re-runs edit that one comment instead of posting new ones, and it is marked resolved once the file exists.
+
 ### Sync Notion
 
 Links pull requests and Notion tickets to each other. It looks for a ticket ID (e.g. `DINO-1210`) in the PR title, or in the branch name if the title has none, then:
