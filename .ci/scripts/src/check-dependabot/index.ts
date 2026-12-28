@@ -7,6 +7,8 @@ import { CONFIG_FOUND_MESSAGE, MISSING_CONFIG_MESSAGE } from "./messages";
 
 const CONFIG_FILES = [".github/dependabot.yml", ".github/dependabot.yaml"];
 const MESSAGE_KEY = "check-dependabot";
+// `.github` only holds the org profile README, so Dependabot has nothing to update.
+const EXEMPT_REPOSITORIES = [".github"];
 
 const { repositoryDir, prId } = await yargs(hideBin(process.argv))
   .option("repositoryDir", {
@@ -23,6 +25,12 @@ const { repositoryDir, prId } = await yargs(hideBin(process.argv))
   .parse();
 
 async function main() {
+  const repository = process.env.GITHUB_REPOSITORY?.split("/")[1];
+  if (repository && EXEMPT_REPOSITORIES.includes(repository)) {
+    console.log(`${repository} is exempt from the Dependabot config check`);
+    return true;
+  }
+
   const github = await GitHubClient.createWithDefaultCiToken();
   const configExists = await Promise.all(
     CONFIG_FILES.map((file) => Bun.file(path.join(repositoryDir, file)).exists()),

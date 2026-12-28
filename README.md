@@ -68,6 +68,8 @@ Fails if:
 
 Fails if the repository has no `.github/dependabot.yml` (or `.yaml`). It then comments on the PR with an example config, a link to the [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) and a prompt for an agent to write the config. Re-runs edit that one comment instead of posting new ones, and it is marked resolved once the file exists.
 
+Repositories with nothing for Dependabot to update are exempt and listed in [`check-dependabot/index.ts`](./.ci/scripts/src/check-dependabot/index.ts). Only `.github` is, since it holds just the org profile README.
+
 ### Sync Notion
 
 Links pull requests and Notion tickets to each other. It looks for a ticket ID (e.g. `DINO-1210`) in the PR title, or in the branch name if the title has none, then:
