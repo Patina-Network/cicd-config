@@ -16,7 +16,7 @@ concurrency:
 jobs:
   validateCicd:
     name: Validate CI/CD
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.UBUNTU_RUNNER }}
     timeout-minutes: 10
 
     steps:
@@ -45,7 +45,7 @@ jobs:
   # Every step continues on error, as a problem with Notion must not block pull requests.
   syncNotion:
     name: Sync Notion
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.UBUNTU_RUNNER }}
     timeout-minutes: 15
 
     permissions:

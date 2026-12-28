@@ -61,6 +61,7 @@ Fails if:
 - a script is committed under `.github/`. Scripts must live in `.ci/`.
 - a script under `.ci/` is not TypeScript (`.js`, `.sh`, `.py`, etc.).
 - a `tahminator/pipeline/actions/setup` call in a workflow or composite action does not set `GITHUB_SCRIPTS_DIR` to `./.ci/scripts`. A longer path ending in `.ci/scripts` is allowed for repositories checked out into a subdirectory.
+- a workflow job's `runs-on` is a hardcoded runner label. Use an organization runner variable such as `${{ vars.UBUNTU_RUNNER }}`, either directly or through a matrix value.
 - a YAML file under `.github/` cannot be parsed.
 
 ### Sync Notion

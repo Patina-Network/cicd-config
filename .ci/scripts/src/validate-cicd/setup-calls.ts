@@ -1,15 +1,7 @@
-import path from "node:path";
-import {
-  type Document,
-  isMap,
-  isScalar,
-  LineCounter,
-  parseDocument,
-  type Scalar,
-  visit,
-} from "yaml";
+import { type Document, isMap, isScalar, type Scalar, visit } from "yaml";
 
 import type { Violation } from "./types";
+import type { YamlFile } from "./yaml";
 
 type SetupCall = {
   uses: Scalar;
@@ -21,31 +13,11 @@ const SCRIPTS_DIR_INPUT = "GITHUB_SCRIPTS_DIR";
 // The prefix allows workflows that check a repository out into a subdirectory.
 const SCRIPTS_DIR = /^(?:.+\/)?\.ci\/scripts\/?$/;
 
-export async function validateSetupCalls(
-  repositoryDir: string,
-  files: string[],
-): Promise<Violation[]> {
-  const yamlFiles = files.filter((file) => /^\.github\/.*\.ya?ml$/i.test(file));
-
-  const violations = await Promise.all(
-    yamlFiles.map(async (file) => {
-      const content = await Bun.file(path.join(repositoryDir, file)).text();
-      return validateFile(file, content);
-    }),
-  );
-
-  return violations.flat();
+export function validateSetupCalls(yamlFiles: YamlFile[]): Violation[] {
+  return yamlFiles.flatMap(validateFile);
 }
 
-function validateFile(file: string, content: string): Violation[] {
-  const lineCounter = new LineCounter();
-  const lineAt = (offset = 0) => lineCounter.linePos(offset).line;
-  const document = parseDocument(content, { lineCounter, prettyErrors: false });
-
-  if (document.errors.length) {
-    return document.errors.map(({ message, pos }) => ({ file, line: lineAt(pos[0]), message }));
-  }
-
+function validateFile({ file, document, lineAt }: YamlFile): Violation[] {
   return findSetupCalls(document)
     .filter((call) => !hasValidScriptsDir(call))
     .map((call) => ({

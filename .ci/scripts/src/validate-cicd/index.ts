@@ -4,8 +4,10 @@ import { hideBin } from "yargs/helpers";
 
 import type { Violation } from "./types";
 
+import { validateRunners } from "./runners";
 import { validateScripts } from "./scripts";
 import { validateSetupCalls } from "./setup-calls";
+import { loadYamlFiles, validateYamlSyntax } from "./yaml";
 
 const { repositoryDir } = await yargs(hideBin(process.argv))
   .option("repositoryDir", {
@@ -18,10 +20,14 @@ const { repositoryDir } = await yargs(hideBin(process.argv))
 
 async function main() {
   const files = await listCicdFiles();
+  const yamlFiles = await loadYamlFiles(repositoryDir, files);
+  const parsedYamlFiles = yamlFiles.filter(({ document }) => !document.errors.length);
 
   const violations = [
     ...validateScripts(files),
-    ...(await validateSetupCalls(repositoryDir, files)),
+    ...validateYamlSyntax(yamlFiles),
+    ...validateSetupCalls(parsedYamlFiles),
+    ...validateRunners(parsedYamlFiles),
   ];
 
   if (!violations.length) {
