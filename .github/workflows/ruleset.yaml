@@ -42,6 +42,42 @@ jobs:
       - name: Validate CI/CD
         run: bun run cicd-config/.ci/scripts/src/validate-cicd --repositoryDir=repository
 
+  checkDependabot:
+    name: Check Dependabot config
+    runs-on: ${{ vars.UBUNTU_RUNNER }}
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      # Only read as data: nothing from the pull request runs with the token.
+      - name: Checkout repository to check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repository
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Checkout cicd-config
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cicd-config
+          persist-credentials: false
+
+      - name: Setup pipeline
+        uses: tahminator/pipeline/actions/setup@c40076057d024b305e8cf39492e2f992bc3146f2 # 1.0.111
+        with:
+          GITHUB_SCRIPTS_DIR: ./cicd-config/.ci/scripts
+
+      - name: Check Dependabot config
+        run: bun run cicd-config/.ci/scripts/src/check-dependabot --repositoryDir=repository --prId="$PR_ID"
+        env:
+          PR_ID: ${{ github.event.pull_request.number }}
+
   # Every step continues on error, as a problem with Notion must not block pull requests.
   syncNotion:
     name: Sync Notion
